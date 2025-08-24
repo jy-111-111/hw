@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>뉴스캐시 과제 제출</title>
+  <style>
+    :root {
+      --bg: #0f172a;      /* slate-900 */
+      --card: #111827;    /* gray-900 */
+      --muted: #94a3b8;   /* slate-400 */
+      --text: #e5e7eb;    /* gray-200 */
+      --primary: #60a5fa; /* blue-400 */
+      --accent: #a78bfa;  /* violet-400 */
+      --ok: #10b981;      /* emerald-500 */
+      --bad: #f87171;     /* red-400 */
+      --ring: rgba(96,165,250,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 70% -10%, #1f2937 0%, var(--bg) 45%), linear-gradient(180deg, #0b1022, #0f172a 40%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(148,163,184,0.12);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+      transform: translateZ(0);
+      animation: floatIn .6s ease-out both;
+    }
+    @keyframes floatIn {
+      from {opacity: 0; transform: translateY(8px) scale(.98);} to {opacity:1; transform: translateY(0) scale(1);} }
+    h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .2px; }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+    .field { margin: 14px 0 16px; }
+    .label { display:block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+    .input, .textarea {
+      width: 100%;
+      background: #0b1022;
+      color: var(--text);
+      border: 1px solid rgba(148,163,184,0.18);
+      border-radius: 12px;
+      padding: 12px 14px;
+      outline: none;
+      transition: box-shadow .15s ease, border-color .15s ease, transform .06s ease;
+    }
+    .textarea { resize: vertical; min-height: 84px; }
+    .input:focus, .textarea:focus { box-shadow: 0 0 0 6px var(--ring); border-color: var(--primary); }
+
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+    .btn {
+      appearance: none; cursor: pointer; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent)); color: #0b1022;
+      font-weight: 700; padding: 12px 16px; box-shadow: 0 10px 20px rgba(96,165,250,0.28);
+      transition: transform .06s ease, filter .2s ease, box-shadow .2s ease; min-width: 104px;
+    }
+    .btn:hover { filter: brightness(1.05); box-shadow: 0 14px 28px rgba(96,165,250,0.33); }
+    .btn:active { transform: translateY(1px); }
+
+    .msg { margin-top: 14px; font-size: 15px; font-weight: 700; display: none; }
+    .msg.ok { color: var(--ok); }
+    .msg.bad { color: var(--bad); }
+
+    .shake { animation: shake .28s linear; }
+    @keyframes shake { 0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-5px)}100%{transform:translateX(0)} }
+
+    footer { margin-top: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+    .hint { opacity: .65; }
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="title">
+    <h1 id="title">뉴스캐시 과제 제출</h1>
+    <p class="sub">링크로 접속한 사용자가 <strong>뉴스캐시 아이디</strong>와 <strong>숙제 제출</strong>을 입력하고, 정답 여부를 바로 확인할 수 있는 단일 페이지입니다.</p>
+
+    <form id="hw-form" novalidate>
+      <div class="field">
+        <label class="label" for="nc-id">뉴스캐시 아이디</label>
+        <input id="nc-id" class="input" name="ncid" type="text" placeholder="예: news1234" autocomplete="username" required />
+      </div>
+
+      <div class="field">
+        <label class="label" for="answer">숙제 제출</label>
+        <textarea id="answer" class="textarea" name="answer" placeholder="정답을 입력하세요" required></textarea>
+      </div>
+
+      <div class="row">
+        <div class="hint" aria-live="polite">아이디와 답안을 입력 후 제출을 누르세요.</div>
+        <button type="submit" class="btn">제출</button>
+      </div>
+
+      <div id="result" class="msg" role="status" aria-live="polite"></div>
+    </form>
+
+    <footer>
+      <span class="hint">관리자 설정: <code>CORRECT_ANSWERS</code>를 수정하세요.</span>
+    </footer>
+  </main>
+
+  <script>
+    // ====== 관리자: 정답 설정 ======
+    // 아래 배열에 허용할 정답들을 추가/수정하세요. (대소문자/공백 무시)
+    const CORRECT_ANSWERS = [
+      "뉴스캐시1조짱", // ← 예시: "정답예시"를 지우고 실제 정답(들)로 바꾸세요
+      // "seoul", "서울" 등 여러 개도 허용 가능
+    ];
+
+    // [선택] 뉴스캐시 아이디별 개별 정답이 필요하다면 다음 객체를 사용하세요.
+    // 우선순위: idSpecificAnswers > CORRECT_ANSWERS
+    const idSpecificAnswers = {
+      // "news1234": ["개별정답1", "개별정답2"],
+    };
+
+    function normalize(s){ return (s || "").toString().trim().toLowerCase().replace(/\s+/g, " "); }
+
+    // 간단한 confetti
+    function confetti(){
+      const n = 80; const body = document.body; const frag = document.createDocumentFragment();
+      for(let i=0;i<n;i++){
+        const d = document.createElement('div');
+        d.style.position='fixed'; d.style.zIndex=9999; d.style.top='-10px';
+        d.style.left = Math.random()*100+'%';
+        d.style.width = d.style.height = (6 + Math.random()*6)+'px';
+        d.style.borderRadius = '2px';
+        d.style.background = `hsl(${Math.floor(Math.random()*360)}, 85%, 60%)`;
+        d.style.transform = `rotate(${Math.random()*360}deg)`;
+        d.style.opacity = '0.9';
+        d.style.transition = 'transform 1.2s ease-out, top 1.2s ease-out, opacity 1.2s ease-out';
+        frag.appendChild(d);
+        requestAnimationFrame(()=>{
+          d.style.top = '110%';
+          d.style.transform = `translateY(60vh) rotate(${Math.random()*720}deg)`;
+          d.style.opacity = '0';
+        });
+        setTimeout(()=> d.remove(), 1400);
+      }
+      body.appendChild(frag);
+    }
+
+    const form = document.getElementById('hw-form');
+    const result = document.getElementById('result');
+    const card = document.querySelector('.card');
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const id = normalize(document.getElementById('nc-id').value);
+      const ansRaw = document.getElementById('answer').value;
+      const ans = normalize(ansRaw);
+
+      // 간단 검증
+      if(!id){
+        showMsg('뉴스캐시 아이디를 입력하세요.', false, true);
+        return;
+      }
+      if(!ans){
+        showMsg('숙제 답안을 입력하세요.', false, true);
+        return;
+      }
+
+      const expectedList = (idSpecificAnswers[id] || CORRECT_ANSWERS).map(normalize).filter(Boolean);
+      const isCorrect = expectedList.length > 0 && expectedList.includes(ans);
+
+      if(isCorrect){
+        showMsg('정답입니다! ✅', true);
+        confetti();
+      } else {
+        showMsg('다시 생각해 보세요. ❌', false);
+      }
+
+      // [선택] 제출 로그를 로컬에 저장 (새로고침해도 확인 가능)
+      try{
+        const log = JSON.parse(localStorage.getItem('hwSubmissions')||'[]');
+        log.unshift({ time: new Date().toISOString(), id, answer: ansRaw });
+        localStorage.setItem('hwSubmissions', JSON.stringify(log.slice(0,50)));
+      }catch(_){/* ignore */}
+    });
+
+    function showMsg(text, ok, shake){
+      result.style.display = 'block';
+      result.textContent = text;
+      result.className = 'msg ' + (ok ? 'ok' : 'bad');
+      if(!ok && (shake || true)){
+        card.classList.remove('shake');
+        // reflow to restart animation
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+    }
+  </script>
+</body>
+</html>
